@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marginalia — An Annotated Reading Template</title>
+<meta name="description" content="Turn any text into an annotated classroom reading, with custom literary lenses, a student journal, and a printable export. Runs entirely in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   MARGINALIA — design tokens
+   ============================================================ */
+:root{
+  --paper: #EDE7DA;
+  --paper-raised: #F6F2E7;
+  --paper-inset: #E3DCCB;
+  --ink: #2B2A28;
+  --ink-soft: #5B564B;
+  --ink-faint: #8C8577;
+  --rule: #C9C0AC;
+  --green: #435F4C;
+  --green-dark: #33493C;
+  --brick: #9C4A3B;
+  --focus: #1F5FBF;
+  --radius: 3px;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Source Serif 4', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-scale: 1;
+  --shadow-1: 0 1px 2px rgba(43,42,40,0.08), 0 2px 8px rgba(43,42,40,0.06);
+  --shadow-2: 0 4px 16px rgba(43,42,40,0.16), 0 2px 4px rgba(43,42,40,0.10);
+}
+
+*,*::before,*::after{ box-sizing: border-box; }
+html{ -webkit-text-size-adjust: 100%; }
+body{
+  margin:0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+}
+h1,h2,h3{ font-family: var(--font-display); font-weight:600; margin:0 0 0.5em; color: var(--ink); }
+p{ margin:0 0 1em; }
+button{ font-family: inherit; }
+a{ color: var(--green-dark); }
+.sr-only{
+  position:absolute; width:1px;height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+:focus-visible{ outline: 3px solid var(--focus); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible{ outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference){
+  .screen{ transition: opacity 180ms ease; }
+  .modal-panel{ animation: rise 160ms ease; }
+  @keyframes rise{ from{ transform: translateY(8px); opacity:0;} to{ transform: translateY(0); opacity:1;} }
+}
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  font-family: var(--font-ui); font-size: 0.9rem; font-weight:500;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  padding: 0.5em 1em; border-radius: var(--radius); cursor:pointer;
+}
+.btn:hover{ background: var(--paper-inset); }
+.btn-primary{ background: var(--green); border-color: var(--green); color: #F6F2E7; }
+.btn-primary:hover{ background: var(--green-dark); }
+.btn-danger{ border-color: var(--brick); color: var(--brick); }
+.btn-danger:hover{ background: rgba(156,74,59,0.1); }
+.btn-ghost{ border-color: transparent; }
+.btn-ghost:hover{ background: var(--paper-inset); }
+.btn-sm{ font-size: 0.8rem; padding: 0.35em 0.7em; }
+.btn:disabled{ opacity: 0.45; cursor:not-allowed; }
+
+/* ============================================================
+   SETUP SCREEN
+   ============================================================ */
+#setup-screen{ max-width: 760px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+.setup-hero{ margin-bottom: 2.5rem; }
+.setup-hero .eyebrow{
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-faint); display:block; margin-bottom: 0.6em;
+}
+.setup-hero h1{ font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 900; max-width: 14ch; }
+.setup-hero p{ font-family: var(--font-body); font-size: 1.15rem; color: var(--ink-soft); max-width: 52ch; }
+
+.card{
+  background: var(--paper-raised); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 1.75rem; margin-bottom: 1.75rem; box-shadow: var(--shadow-1);
+}
+.card h2{ font-size: 1.25rem; }
+.card .card-hint{ font-size: 0.88rem; color: var(--ink-soft); margin-top: -0.4em; margin-bottom: 1.2em; }
+
+.field{ margin-bottom: 1.1em; }
+.field label{ display:block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35em; }
+.field .field-help{ font-size: 0.8rem; color: var(--ink-faint); margin-top: 0.3em; }
+.field input[type=text], .field input[type=number], .field textarea{
+  width:100%; font-family: var(--font-ui); font-size: 0.95rem; color: var(--ink);
+  background: #fff; border: 1.5px solid var(--rule); border-radius: var(--radius);
+  padding: 0.6em 0.7em;
+}
+.field textarea{ font-family: var(--font-mono); font-size: 0.85rem; line-height:1.6; resize: vertical; }
+.field-row{ display:flex; gap:1rem; flex-wrap:wrap; }
+.field-row > .field{ flex:1; min-width: 180px; }
+
+#paste-text{ min-height: 260px; }
+
+.radio-group{ display:flex; gap: 1.2rem; flex-wrap:wrap; }
+.radio-group label{ display:flex; align-items:center; gap:0.4em; font-size:0.9rem; font-weight:400; }
+
+/* lens editor rows */
+.lens-row{
+  display:flex; align-items:flex-start; gap: 0.75rem; padding: 0.9em 0;
+  border-bottom: 1px dashed var(--rule);
+}
+.lens-row:last-child{ border-bottom:none; }
+.lens-swatch{
+  width: 1.6rem; height:1.6rem; border-radius: 50%; border: 2px solid rgba(0,0,0,0.15);
+  flex-shrink:0; margin-top: 0.15em; cursor:pointer; padding:0; appearance:none; -webkit-appearance:none;
+}
+.lens-fields{ flex:1; display:flex; flex-direction:column; gap:0.4em; }
+.lens-fields input[type=text]{
+  border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.4em 0.55em; font-family: var(--font-ui); font-size: 0.9rem;
+}
+.lens-fields input.lens-name{ font-weight:600; }
+.lens-fields input.lens-prompt{ font-size: 0.85rem; color: var(--ink-soft); }
+
+#lens-list-setup{ margin-bottom: 0.8em; }
+
+.setup-actions{ display:flex; justify-content:flex-end; gap:0.75rem; margin-top: 1rem; }
+.setup-error{ color: var(--brick); font-size: 0.88rem; margin-top:0.5em; display:none; }
+.setup-error.show{ display:block; }
+
+/* ============================================================
+   READER SCREEN
+   ============================================================ */
+#reader-screen{ min-height: 100vh; display:flex; flex-direction: column; }
+
+.topbar{
+  display:flex; align-items:center; gap: 0.6rem; flex-wrap:wrap;
+  padding: 0.7rem 1.1rem; background: var(--paper-raised); border-bottom: 1px solid var(--rule);
+  position: sticky; top:0; z-index: 20;
+}
+.topbar .book-tab{
+  font-family: var(--font-display); font-weight:700; font-size: 1.05rem;
+  background: var(--green); color: #F6F2E7; padding: 0.35em 0.9em 0.3em;
+  border-radius: 0 0 6px 6px; margin-top:-0.7rem;
+}
+.topbar .spacer{ flex:1; }
+.topbar .font-controls{ display:flex; align-items:center; gap:0.2rem; font-family: var(--font-mono); }
+.topbar .font-controls button{ width:2rem; height:2rem; border-radius: 50%; }
+
+.reader-body{ flex:1; display:flex; position:relative; }
+
+/* contents drawer */
+#contents-drawer{
+  position: fixed; inset: 0 auto 0 0; width: min(320px, 86vw); background: var(--paper-raised);
+  border-right: 1px solid var(--rule); box-shadow: var(--shadow-2); z-index: 40; overflow-y:auto;
+  padding: 1.2rem;
+}
+#contents-drawer[hidden]{ display:none; }
+.drawer-backdrop{ position: fixed; inset:0; background: rgba(43,42,40,0.35); z-index: 39; }
+.drawer-backdrop[hidden]{ display:none; }
+.contents-list{ list-style:none; margin:0; padding:0; }
+.contents-list li{ margin-bottom: 0.15rem; }
+.contents-list button{
+  width:100%; text-align:left; background:none; border:none; padding: 0.55em 0.5em;
+  border-radius: var(--radius); cursor:pointer; font-family: var(--font-ui); font-size: 0.92rem; color: var(--ink);
+  display:flex; justify-content:space-between; gap:0.5em;
+}
+.contents-list button:hover{ background: var(--paper-inset); }
+.contents-list button[aria-current="true"]{ background: var(--green); color:#fff; font-weight:600; }
+.contents-list .sec-count{ font-family: var(--font-mono); font-size:0.75rem; color: var(--ink-faint); }
+.contents-list button[aria-current="true"] .sec-count{ color: rgba(255,255,255,0.75); }
+
+/* reading column + margin gutter */
+#reading-scroller{ flex:1; overflow-y:auto; }
+.reading-inner{ max-width: 700px; margin: 0 auto; padding: 2.2rem 1.5rem 6rem; }
+.section-meta{ font-family: var(--font-mono); font-size:0.8rem; color: var(--ink-faint); margin-bottom: 0.3em; }
+.section-heading{ font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: 1.2em; }
+
+.para-row{ display:flex; gap: 0.6rem; align-items: flex-start; }
+.para-margin{
+  width: 1.9rem; flex-shrink:0; display:flex; flex-direction:column; align-items:center;
+  gap: 3px; padding-top: 0.3em;
+}
+.tag-btn{
+  width: 1.6rem; height:1.6rem; border-radius:50%; border: 1.5px dashed var(--ink-faint);
+  background: transparent; color: var(--ink-faint); font-family: var(--font-display); font-size:0.95rem;
+  cursor:pointer; opacity: 0; transition: opacity 120ms ease;
+  display:flex; align-items:center; justify-content:center; line-height:1;
+}
+.para-row:hover .tag-btn, .tag-btn:focus-visible{ opacity: 1; }
+.tag-btn:hover{ background: var(--paper-inset); border-style: solid; border-color: var(--green); color: var(--green); }
+.margin-tick{
+  width: 0.55rem; height: 0.55rem; border-radius: 2px; flex-shrink:0;
+}
+.para-text{
+  font-family: var(--font-body); font-size: calc(1.12rem * var(--font-scale));
+  line-height: 1.75; color: var(--ink); flex:1;
+}
+.para-text.has-annotation{ background: linear-gradient(to right, rgba(67,95,76,0.06), transparent 40%); border-radius: 3px; }
+
+/* floating select-to-tag button */
+#float-tag-btn{
+  position: absolute; z-index: 30; font-family: var(--font-ui); font-size: 0.8rem; font-weight:600;
+  background: var(--ink); color: #fff; border:none; padding: 0.45em 0.8em; border-radius: 20px;
+  cursor:pointer; box-shadow: var(--shadow-2);
+}
+#float-tag-btn[hidden]{ display:none; }
+
+.reader-nav{
+  display:flex; justify-content: space-between; align-items:center; gap:1rem;
+  padding: 0.9rem 1.5rem; background: var(--paper-raised); border-top: 1px solid var(--rule);
+  position: sticky; bottom:0;
+}
+.reader-nav .progress-label{ font-family: var(--font-mono); font-size:0.8rem; color: var(--ink-faint); }
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal-backdrop{
+  position: fixed; inset:0; background: rgba(43,42,40,0.45); z-index: 50;
+  display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding: 3vh 1rem;
+}
+.modal-backdrop[hidden]{ display:none; }
+.modal-panel{
+  background: var(--paper-raised); border-radius: 8px; max-width: 640px; width:100%;
+  box-shadow: var(--shadow-2); padding: 1.6rem; margin-bottom: 3vh;
+}
+.modal-panel h2{ font-size:1.3rem; }
+.modal-close{
+  float:right; background:none; border:none; font-size:1.3rem; cursor:pointer; color: var(--ink-faint); line-height:1;
+}
+.lens-picker{ display:flex; flex-wrap:wrap; gap:0.5rem; margin: 0.6em 0 1.1em; }
+.lens-chip{
+  font-family: var(--font-ui); font-size: 0.85rem; font-weight:600; padding: 0.4em 0.8em;
+  border-radius: 20px; border: 1.5px solid transparent; cursor:pointer; background: var(--paper-inset);
+  color: var(--ink); transform: rotate(-0.4deg);
+}
+.lens-chip[aria-pressed="true"]{ color:#fff; box-shadow: var(--shadow-1); }
+.lens-prompt-hint{ font-size: 0.85rem; color: var(--ink-soft); font-style: italic; margin: -0.4em 0 1em; min-height: 1.2em; }
+
+.audio-row{ display:flex; align-items:center; gap:0.7rem; margin: 0.4em 0 0.9em; flex-wrap:wrap; }
+.rec-dot{ width:0.6rem; height:0.6rem; border-radius:50%; background: var(--brick); display:none; }
+.rec-dot.live{ display:inline-block; animation: pulse 1.1s infinite; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+.checkbox-row{ display:flex; align-items:center; gap:0.5em; font-size:0.88rem; margin: 0.3em 0; }
+
+.modal-actions{ display:flex; justify-content:flex-end; gap:0.6rem; margin-top: 1.2rem; }
+
+/* journal */
+.journal-item{ border: 1px solid var(--rule); border-radius: 6px; padding: 0.9em 1em; margin-bottom: 0.8em; background: #fff; }
+.journal-item-head{ display:flex; justify-content:space-between; align-items:center; gap:0.5em; margin-bottom: 0.4em; }
+.journal-meta{ font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-faint); }
+.journal-passage{ font-family: var(--font-body); font-style:italic; font-size:0.95rem; border-left: 3px solid var(--rule); padding-left:0.7em; margin: 0.4em 0; }
+.journal-reflection{ font-size: 0.9rem; }
+.journal-empty{ color: var(--ink-faint); font-style:italic; text-align:center; padding: 2rem 0; }
+
+/* export */
+.export-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1.2rem; margin: 1rem 0; }
+@media (max-width: 480px){ .export-grid{ grid-template-columns: 1fr; } }
+
+/* lens summary bars (used in export doc, styled inline there) */
+
+/* utility */
+.hidden-visually{ position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+
+<div id="live-region" class="sr-only" aria-live="polite"></div>
+
+<!-- ============================================================
+     SETUP SCREEN
+     ============================================================ -->
+<main id="setup-screen" class="screen">
+  <div class="setup-hero">
+    <span class="eyebrow">Marginalia · a reading &amp; annotation template</span>
+    <h1>Turn any text into an annotated classroom reading.</h1>
+    <p>Paste in a story, poem, article, or chapter. Choose the literary lenses your class will use to tag it. Your students read, mark passages, reflect — and export a report you can grade. Everything stays in the browser; nothing is uploaded anywhere.</p>
+  </div>
+
+  <form id="setup-form" novalidate>
+    <div class="card">
+      <h2>1 · The text</h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="meta-title">Title</label>
+          <input type="text" id="meta-title" placeholder="e.g. The Tell-Tale Heart" required>
+        </div>
+        <div class="field">
+          <label for="meta-author">Author</label>
+          <input type="text" id="meta-author" placeholder="e.g. Edgar Allan Poe">
+        </div>
+      </div>
+      <div class="field">
+        <label for="meta-byline">Subtitle / class note (optional)</label>
+        <input type="text" id="meta-byline" placeholder="e.g. Period 3 · Close Reading Unit">
+      </div>
+
+      <div class="field">
+        <label for="paste-text">Paste the full text</label>
+        <textarea id="paste-text" required></textarea>
+        <div class="field-help">
+          To split the text into sections (chapters, scenes, poems), put a line containing only <code>---</code> between them. Leave a blank line between paragraphs. If you don't add any <code>---</code> markers, the tool will auto-split the text every few paragraphs using the setting below.
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="auto-split-size">If no <code>---</code> markers are found, start a new section every</label>
+        <input type="number" id="auto-split-size" min="1" max="30" value="4" style="max-width:6rem;">
+        <span class="field-help" style="display:inline;"> paragraphs.</span>
+      </div>
+      <div class="setup-error" id="setup-error"></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Literary lenses</h2>
+      <p class="card-hint">These are the tags students choose from when they mark a passage. Eight defaults are ready to go — rename, recolor, or replace any of them for your text.</p>
+      <div id="lens-list-setup"></div>
+      <button type="button" class="btn btn-sm" id="add-lens-setup">+ Add a lens</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="restore-lenses-setup">Restore defaults</button>
+    </div>
+
+    <div class="setup-actions">
+      <button type="button" class="btn" id="load-sample-btn">Load a short sample text</button>
+      <button type="submit" class="btn btn-primary">Start reading →</button>
+    </div>
+  </form>
+</main>
+
+<!-- ============================================================
+     READER SCREEN
+     ============================================================ -->
+<div id="reader-screen" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn btn-sm btn-ghost" id="open-contents-btn" aria-haspopup="true" aria-expanded="false">☰ Contents</button>
+    <span class="book-tab" id="topbar-title">Title</span>
+    <div class="spacer"></div>
+    <div class="font-controls">
+      <button class="btn-sm" id="font-minus" aria-label="Decrease text size" title="Decrease text size">A−</button>
+      <button class="btn-sm" id="font-plus" aria-label="Increase text size" title="Increase text size">A+</button>
+    </div>
+    <button class="btn btn-sm btn-ghost" id="open-lenses-btn">Lenses</button>
+    <button class="btn btn-sm btn-ghost" id="open-journal-btn">Journal <span id="journal-count">0</span></button>
+    <button class="btn btn-sm btn-primary" id="open-export-btn">Export report</button>
+    <button class="btn btn-sm btn-ghost" id="new-reading-btn" title="Start over with a new text">New reading</button>
+  </header>
+
+  <div class="reader-body">
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <nav id="contents-drawer" hidden aria-label="Table of contents">
+      <h2 style="font-size:1.1rem;">Contents</h2>
+      <ul class="contents-list" id="contents-list"></ul>
+    </nav>
+
+    <div id="reading-scroller">
+      <div class="reading-inner">
+        <div class="section-meta" id="section-meta">Section 1 of 1</div>
+        <h2 class="section-heading" id="section-heading">Heading</h2>
+        <div id="section-paragraphs"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="reader-nav">
+    <button class="btn" id="prev-section-btn">← Previous</button>
+    <span class="progress-label" id="progress-label">Section 1 of 1</span>
+    <button class="btn" id="next-section-btn">Next section →</button>
+  </footer>
+</div>
+
+<button id="float-tag-btn" hidden>Tag this passage</button>
+
+<!-- ============================================================
+     TAG / ANNOTATE MODAL
+     ============================================================ -->
+<div class="modal-backdrop" id="tag-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+  <div class="modal-panel">
+    <button class="modal-close" id="tag-modal-close" aria-label="Close">✕</button>
+    <h2 id="tag-modal-title">Mark this moment</h2>
+
+    <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:0.4em;">Choose a lens</label>
+    <div class="lens-picker" id="tag-lens-picker"></div>
+    <div class="lens-prompt-hint" id="tag-lens-prompt"></div>
+
+    <div class="field">
+      <label for="tag-passage">The passage (edit or trim as needed)</label>
+      <textarea id="tag-passage" style="min-height:80px;"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="tag-reflection">Your reflection</label>
+      <textarea id="tag-reflection" style="min-height:90px;" placeholder="Write your reflection here…"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Audio reflection (optional — speak instead of, or alongside, writing)</label>
+      <div class="audio-row">
+        <button type="button" class="btn btn-sm" id="record-btn">● Record</button>
+        <span class="rec-dot" id="rec-dot"></span>
+        <span id="rec-status" style="font-size:0.85rem;color:var(--ink-faint);"></span>
+        <audio id="audio-preview" controls style="display:none;height:2rem;"></audio>
+      </div>
+      <label class="checkbox-row" id="transcribe-row">
+        <input type="checkbox" id="transcribe-live"> Transcribe while I speak (uses your browser's speech service — audio is sent to your browser vendor only during transcription)
+      </label>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="tag-cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="tag-save-btn">Save to journal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     JOURNAL MODAL
+     ============================================================ -->
+<div class="modal-backdrop" id="journal-modal" hidden role="dialog" aria-modal="true" aria-labelledby="journal-modal-title">
+  <div class="modal-panel" style="max-width:720px;">
+    <button class="modal-close" id="journal-modal-close" aria-label="Close">✕</button>
+    <h2 id="journal-modal-title">Your reading journal</h2>
+    <div id="journal-list"></div>
+    <div class="modal-actions" style="justify-content:space-between;">
+      <button class="btn btn-danger" id="delete-all-btn">Delete all</button>
+      <button class="btn btn-primary" id="journal-export-btn">Export report</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     EXPORT MODAL
+     ============================================================ -->
+<div class="modal-backdrop" id="export-modal" hidden role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+  <div class="modal-panel">
+    <button class="modal-close" id="export-modal-close" aria-label="Close">✕</button>
+    <h2 id="export-modal-title">Export your report</h2>
+    <p style="font-size:0.9rem;color:var(--ink-soft);">Your report lists every annotation with its section, paragraph, and lens, plus a summary of the lenses you used.</p>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="export-name">Your name</label>
+        <input type="text" id="export-name">
+      </div>
+      <div class="field">
+        <label for="export-course">Course / professor (optional)</label>
+        <input type="text" id="export-course">
+      </div>
+    </div>
+
+    <label style="font-size:0.85rem;font-weight:600;display:block;margin:0.8em 0 0.3em;">Include in the report</label>
+    <label class="checkbox-row"><input type="checkbox" id="export-timestamps" checked> Timestamps — when each annotation was made</label>
+    <label class="checkbox-row"><input type="checkbox" id="export-highlights" checked> Highlighted passages — each excerpt shown in its lens color</label>
+    <label class="checkbox-row"><input type="checkbox" id="export-audio"> Audio reflections — embedded as playable audio (HTML download only; transcripts are always included)</label>
+
+    <label style="font-size:0.85rem;font-weight:600;display:block;margin:0.9em 0 0.3em;">Format</label>
+    <div class="radio-group">
+      <label><input type="radio" name="export-format" value="print" checked> Open printable report (Print → Save as PDF)</label>
+      <label><input type="radio" name="export-format" value="html"> Download as an HTML file</label>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="export-cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="export-go-btn">Export</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     EDIT LENSES MODAL (in-reader)
+     ============================================================ -->
+<div class="modal-backdrop" id="lenses-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lenses-modal-title">
+  <div class="modal-panel">
+    <button class="modal-close" id="lenses-modal-close" aria-label="Close">✕</button>
+    <h2 id="lenses-modal-title">Edit the lenses</h2>
+    <p style="font-size:0.9rem;color:var(--ink-soft);">Rename a lens, rewrite its reflection prompt, change its color, or add and remove lenses. Changes apply everywhere, including exports.</p>
+    <div id="lens-list-reader"></div>
+    <button type="button" class="btn btn-sm" id="add-lens-reader">+ Add a lens</button>
+    <button type="button" class="btn btn-sm btn-ghost" id="restore-lenses-reader">Restore defaults</button>
+    <div class="modal-actions">
+      <button class="btn" id="lenses-cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="lenses-save-btn">Save lenses</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
